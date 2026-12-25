@@ -1,14 +1,118 @@
 <!doctype html>
-<meta charset="utf-8" />
-<pre id="out">Loading...</pre>
-<script type="module">
-  const base = location.hostname.endsWith(".github.io") ? "/Random" : ""
-  const out  = document.getElementById("out")
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    body {
+      margin: 0;
 
-  try {
-    const { run }   = await import(`${base}/src/main.js`)
-    out.textContent = JSON.stringify(await run(base), null, 2)
-  } catch (err) {
-    out.textContent = JSON.stringify({ ok: false, error: { code: "FATAL", message: err?.message ?? String(err) } }, null, 2)
-  }
+      &.direct {
+        background: #0f0f1a;
+        color: #b8b8d0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        font-family: Poppins, sans-serif;
+        user-select: none;
+
+        .card {
+          position: relative;
+          display: inline-block;
+
+          .title {
+            font-size: clamp(2rem, 5vw, 4rem);
+            font-weight: 600;
+            opacity: 0.6;
+            letter-spacing: 0.1em;
+            padding-bottom: 0.25rem;
+          }
+
+          a {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            font-size: 1rem;
+            font-weight: 600;
+            color: inherit;
+            text-decoration: none;
+            opacity: 0.6;
+            transition: opacity 0.25s ease-in-out;
+
+            &:hover {
+              opacity: 0.75;
+            }
+          }
+        }
+      }
+
+      pre {
+        margin: 0;
+        padding: 0.5rem;
+      }
+    }
+  </style>
+  <script>
+    (() => {
+      const base = location.hostname.endsWith(".github.io") ? "/Random" : ""
+      const rel  = (base && location.pathname.startsWith(base)
+        ? location.pathname.slice(base.length)
+        : location.pathname
+      ).replace(/^\/+|\/+$/g, "")
+
+      if (!rel || /^(index|404)\.html$/i.test(rel)) {
+        window.route = {
+          state: "direct",
+          label: (rel || base.slice(1) || "HOME").toUpperCase()
+        }
+        return
+      }
+
+      if (rel === "HTML" || rel.startsWith("HTML/")) {
+        window.route = { state: "missing" }
+        return
+      }
+
+      const target = `${base}/HTML/${rel.replace(/\.html$/i, "")}.html`
+      window.route = fetch(target, { method: "HEAD" })
+        .then(res => {
+          if (res.ok) {
+            location.replace(target + location.search + location.hash)
+            return { state: "redirect" }
+          }
+          return { state: "missing" }
+        })
+        .catch(() => ({ state: "missing" }))
+    })()
+  </script>
+</head>
+<body></body>
+<script>
+  Promise.resolve(window.route).then(route => {
+    if (route.state === "redirect") return
+
+    if (route.state === "direct") {
+      if (window.self !== window.top) return
+
+      const card  = document.createElement("div")
+      const title = document.createElement("div")
+      const back  = document.createElement("a")
+
+      card.className    = "card"
+      title.className   = "title"
+      title.textContent = route.label
+      back.href         = "../"
+      back.textContent  = "GO BACK!"
+
+      card.append(title, back)
+      document.body.className = "direct"
+      document.body.append(card)
+      return
+    }
+
+    const pre = document.createElement("pre")
+    pre.textContent = JSON.stringify({ exists: false }, null, 2)
+    document.body.append(pre)
+  })
 </script>
+</html>
