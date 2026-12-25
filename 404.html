@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8" />
+<pre id="out">Loading...</pre>
+<script type="module">
+  const base = location.hostname.endsWith(".github.io") ? "/Random" : ""
+  const out  = document.getElementById("out")
+
+  try {
+    const { run }   = await import(`${base}/src/main.js`)
+    out.textContent = JSON.stringify(await run(base), null, 2)
+  } catch (err) {
+    out.textContent = JSON.stringify({ ok: false, error: { code: "FATAL", message: err?.message ?? String(err) } }, null, 2)
+  }
+</script>
