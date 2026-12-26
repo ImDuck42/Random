@@ -1,0 +1,70 @@
+.md {
+  h1, h2, h3 {
+    margin: 0.5rem 0 0.25rem;
+  }
+
+  small {
+    opacity:   0.65;
+    font-size: 0.8em;
+    display:   block;
+  }
+
+  ul, ol {
+    padding-left: 1.25rem;
+    margin:       0.25rem 0;
+
+    ul, ol {
+      margin: 0.1rem 0;
+    }
+  }
+
+  code {
+    border-radius: 3px;
+    font-family:   monospace;
+    padding:       0.1em 0.3em;
+    background:    color-mix(in srgb, currentColor 10%, transparent);
+  }
+
+  pre {
+    border-radius: 6px;
+    overflow-x:    auto;
+    margin:        0.35rem 0;
+    padding:       0.6rem 0.8rem;
+    background:    color-mix(in srgb, currentColor 10%, transparent);
+
+    code {
+      padding:    0;
+      background: none;
+    }
+  }
+
+  blockquote {
+    opacity:      0.85;
+    padding-left: 0.75rem;
+    margin:       0.25rem 0;
+    border-left:  3px solid color-mix(in srgb, currentColor 30%, transparent);
+  }
+
+  .spoiler {
+    border-radius: 3px;
+    padding:       0 3px;
+    cursor:        pointer;
+    background:    color-mix(in srgb, currentColor 12%, transparent);
+
+    &:not(.revealed) {
+      user-select: none;
+      background:  currentColor;
+
+      * {
+        opacity:        0;
+        pointer-events: none;
+      }
+    }
+  }
+
+  .timestamp {
+    border-radius: 3px;
+    padding:       0 0.25em;
+    background:    color-mix(in srgb, currentColor 14%, transparent);
+  }
+}

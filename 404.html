@@ -12,8 +12,8 @@
         user-select: none;
         height:      100vh;
         place-items: center;
-        background: #0f0f1a;
-        color:      #b8b8d0;
+        background:  #0f0f1a;
+        color:       #b8b8d0;
         font-family: sans-serif;
 
         > div {
@@ -52,10 +52,10 @@
 
     if (!rel || /^(index|404)\.html$/i.test(rel)) {
       label = (rel || base.slice(1) || "HOME").toUpperCase()
-    } else if (/^HTML(\/|$)/.test(rel)) {
+    } else if (/^PAGES(\/|$)/.test(rel)) {
       location.replace(root)
     } else {
-      const target = `${root}HTML/${rel.replace(/\.html$/i, "")}.html`
+      const target = `${root}PAGES/${rel.replace(/\.html$/i, "")}.html`
       fetch(target, { method: "HEAD" })
         .then(res => location.replace(res.ok ? target + location.search + location.hash : root))
         .catch(() => location.replace(root))
