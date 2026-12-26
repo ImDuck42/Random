@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <title>404.HTML</title>
   <style>
     body {
       margin: 0;
@@ -13,7 +14,7 @@
         justify-content: center;
         align-items: center;
         height: 100vh;
-        font-family: Poppins, sans-serif;
+        font-family: sans-serif;
         user-select: none;
 
         .card {
@@ -45,74 +46,58 @@
           }
         }
       }
-
-      pre {
-        margin: 0;
-        padding: 0.5rem;
-      }
     }
   </style>
   <script>
     (() => {
-      const base = location.hostname.endsWith(".github.io") ? "/Random" : ""
-      const rel  = (base && location.pathname.startsWith(base)
+      const first = location.pathname.split("/")[1]
+      const base  = location.hostname.endsWith(".github.io") && first && !/\.html$/i.test(first)
+        ? `/${first}`
+        : ""
+      const rel = (base && location.pathname.startsWith(base)
         ? location.pathname.slice(base.length)
         : location.pathname
       ).replace(/^\/+|\/+$/g, "")
 
       if (!rel || /^(index|404)\.html$/i.test(rel)) {
-        window.route = {
-          state: "direct",
+        window.direct = {
+          base,
           label: (rel || base.slice(1) || "HOME").toUpperCase()
         }
         return
       }
 
+      const self = `${base}/404.html`
+
       if (rel === "HTML" || rel.startsWith("HTML/")) {
-        window.route = { state: "missing" }
+        location.replace(self)
         return
       }
 
       const target = `${base}/HTML/${rel.replace(/\.html$/i, "")}.html`
-      window.route = fetch(target, { method: "HEAD" })
-        .then(res => {
-          if (res.ok) {
-            location.replace(target + location.search + location.hash)
-            return { state: "redirect" }
-          }
-          return { state: "missing" }
-        })
-        .catch(() => ({ state: "missing" }))
+      fetch(target, { method: "HEAD" })
+        .then(res => location.replace(res.ok ? target + location.search + location.hash : self))
+        .catch(() => location.replace(self))
     })()
   </script>
 </head>
 <body></body>
 <script>
-  Promise.resolve(window.route).then(route => {
-    if (route.state === "redirect") return
+  const direct = window.direct
+  if (direct && window.self === window.top) {
+    const card  = document.createElement("div")
+    const title = document.createElement("div")
+    const home  = document.createElement("a")
 
-    if (route.state === "direct") {
-      if (window.self !== window.top) return
+    card.className    = "card"
+    title.className   = "title"
+    title.textContent = direct.label
+    home.href         = `${direct.base}/`
+    home.textContent  = "GO HOME!"
 
-      const card  = document.createElement("div")
-      const title = document.createElement("div")
-      const back  = document.createElement("a")
-
-      card.className    = "card"
-      title.className   = "title"
-      title.textContent = route.label
-      back.href         = "../"
-      back.textContent  = "GO BACK!"
-
-      card.append(title, back)
-      document.body.className = "direct"
-      document.body.append(card)
-      return
-    }
-
-    const pre = document.createElement("pre")
-    pre.textContent = JSON.stringify({ exists: false }, null, 2)
-    document.body.append(pre)
-  })
+    card.append(title, home)
+    document.body.className = "direct"
+    document.body.append(card)
+  }
 </script>
 </html>
