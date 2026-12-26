@@ -65,15 +65,15 @@
 <body></body>
 <script>
   if (label && window.self === window.top) {
-    const card  = document.createElement("div")
-    const title = document.createElement("div")
-    const home  = document.createElement("a")
+    const card    = document.createElement("div")
+    const title   = document.createElement("div")
+    const welcome = document.createElement("a")
 
-    home.href         = root
-    title.textContent = label
-    home.textContent  = "GO HOME!"
+    welcome.href        = `${root}PAGES/welcome.html`
+    title.textContent   = label
+    welcome.textContent = "WELCOME!"
 
-    card.append(title, home)
+    card.append(title, welcome)
     document.body.className = "direct"
     document.body.append(card)
   }
