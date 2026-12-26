@@ -8,37 +8,32 @@
       margin: 0;
 
       &.direct {
-        background: #0f0f1a;
-        color: #b8b8d0;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        height: 100vh;
-        font-family: sans-serif;
+        display:     grid;
         user-select: none;
+        height:      100vh;
+        place-items: center;
+        background: #0f0f1a;
+        color:      #b8b8d0;
+        font-family: sans-serif;
 
-        .card {
-          position: relative;
-          display: inline-block;
+        > div {
+          font-weight: 600;
+          position:    relative;
 
-          .title {
-            font-size: clamp(2rem, 5vw, 4rem);
-            font-weight: 600;
-            opacity: 0.6;
+          div {
+            opacity:        0.6;
             letter-spacing: 0.1em;
             padding-bottom: 0.25rem;
+            font-size:      clamp(2rem, 5vw, 4rem);
           }
 
           a {
-            position: absolute;
-            bottom: 0;
-            right: 0;
-            font-size: 1rem;
-            font-weight: 600;
-            color: inherit;
+            opacity:         0.6;
             text-decoration: none;
-            opacity: 0.6;
-            transition: opacity 0.25s ease-in-out;
+            color:           inherit;
+            position:        absolute;
+            inset:           auto 0 0 auto;
+            transition:      opacity 0.25s ease-in-out;
 
             &:hover {
               opacity: 0.75;
@@ -49,50 +44,33 @@
     }
   </style>
   <script>
-    (() => {
-      const first = location.pathname.split("/")[1]
-      const base  = location.hostname.endsWith(".github.io") && first && !/\.html$/i.test(first)
-        ? `/${first}`
-        : ""
-      const rel = (base && location.pathname.startsWith(base)
-        ? location.pathname.slice(base.length)
-        : location.pathname
-      ).replace(/^\/+|\/+$/g, "")
+    const first = location.pathname.split("/")[1]
+    const base  = location.hostname.endsWith(".github.io") && first && !/\.html$/i.test(first) ? `/${first}` : ""
+    const rel   = location.pathname.slice(base.length).replace(/^\/+|\/+$/g, "")
+    const root  = `${base}/`
+    let label
 
-      if (!rel || /^(index|404)\.html$/i.test(rel)) {
-        window.direct = {
-          base,
-          label: (rel || base.slice(1) || "HOME").toUpperCase()
-        }
-        return
-      }
-
-      const self = `${base}/404.html`
-
-      if (rel === "HTML" || rel.startsWith("HTML/")) {
-        location.replace(self)
-        return
-      }
-
-      const target = `${base}/HTML/${rel.replace(/\.html$/i, "")}.html`
+    if (!rel || /^(index|404)\.html$/i.test(rel)) {
+      label = (rel || base.slice(1) || "HOME").toUpperCase()
+    } else if (/^HTML(\/|$)/.test(rel)) {
+      location.replace(root)
+    } else {
+      const target = `${root}HTML/${rel.replace(/\.html$/i, "")}.html`
       fetch(target, { method: "HEAD" })
-        .then(res => location.replace(res.ok ? target + location.search + location.hash : self))
-        .catch(() => location.replace(self))
-    })()
+        .then(res => location.replace(res.ok ? target + location.search + location.hash : root))
+        .catch(() => location.replace(root))
+    }
   </script>
 </head>
 <body></body>
 <script>
-  const direct = window.direct
-  if (direct && window.self === window.top) {
+  if (label && window.self === window.top) {
     const card  = document.createElement("div")
     const title = document.createElement("div")
     const home  = document.createElement("a")
 
-    card.className    = "card"
-    title.className   = "title"
-    title.textContent = direct.label
-    home.href         = `${direct.base}/`
+    home.href         = root
+    title.textContent = label
     home.textContent  = "GO HOME!"
 
     card.append(title, home)
