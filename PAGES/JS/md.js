@@ -97,49 +97,42 @@ class MD {
   static parseAnsi(code) {
     const state = { bold: false, underline: false, color: "", background: "" }
     let open    = false
+    let style   = ""
     let output  = ""
 
-    const parts = code.split(/(?:\u001b|\\(?:u001b|x1b|e))\[([\d;]*)m/i)
+    for (const part of code.split(/(<[^>]+>|(?:\u001b|\\(?:u001b|x1b|e))\[[\d;]*m)/i)) {
+      if (!part) continue
 
-    for (let index = 0; index < parts.length; index++) {
-      if (index % 2 === 0) {
-        output += parts[index]
-        continue
-      }
+      if (part[0] === "<") {
+        if (open) { output += "</span>"; open = false }
+        output += part
+      } else if (/^(?:\u001b|\\)/i.test(part)) {
+        if (open) { output += "</span>"; open = false }
 
-      if (open) {
-        output += "</span>"
-        open    = false
-      }
-
-      const codes = (parts[index] || "0").split(";").map(Number)
-
-      for (const value of codes) {
-        if (value === 0) {
-          state.bold       = false
-          state.underline  = false
-          state.color      = ""
-          state.background = ""
-        } else if (value === 1) {
-          state.bold = true
-        } else if (value === 4) {
-          state.underline = true
-        } else if (value >= 30 && value <= 37) {
-          state.color = this.ansiColors[value]
-        } else if (value >= 40 && value <= 47) {
-          state.background = this.ansiColors[value]
+        for (const value of (part.match(/\[([\d;]*)/)[1] || "0").split(";").map(Number)) {
+          if (value === 0) {
+            state.bold  = state.underline = false
+            state.color = state.background = ""
+          } else if (value === 1) {
+            state.bold = true
+          } else if (value === 4) {
+            state.underline = true
+          } else if (value >= 30 && value <= 37) {
+            state.color = this.ansiColors[value]
+          } else if (value >= 40 && value <= 47) {
+            state.background = this.ansiColors[value]
+          }
         }
-      }
 
-      const styles = []
-      if (state.bold)       styles.push("font-weight:bold")
-      if (state.underline)  styles.push("text-decoration:underline")
-      if (state.color)      styles.push(`color:${state.color}`)
-      if (state.background) styles.push(`background:${state.background}`)
-
-      if (styles.length) {
-        output += `<span style="${styles.join(";")}">`
-        open    = true
+        const styles = []
+        if (state.bold)       styles.push("font-weight:bold")
+        if (state.underline)  styles.push("text-decoration:underline")
+        if (state.color)      styles.push(`color:${state.color}`)
+        if (state.background) styles.push(`background:${state.background}`)
+        style = styles.join(";")
+      } else {
+        if (style && !open) { output += `<span style="${style}">`; open = true }
+        output += part
       }
     }
 
@@ -179,7 +172,7 @@ class MD {
       const indent = match[1].replace(/\t/g, "  ").length
       const tag    = match[2]                     ? "ul"                           : "ol"
       const start  = match[3] && match[3] !== "1" ? ` start="${Number(match[3])}"` : ""
-      const item   = match[4]
+      const item   = this.formatBlocks(match[4], false).trimEnd()
 
       if (!levels.length || indent > levels[levels.length - 1].indent) {
         html += `<${tag}${start}><li>${item}`
@@ -208,19 +201,39 @@ class MD {
     return `${html}\n`
   }
 
-  static formatBlocks(text) {
+  static formatBlocks(text, allowList = true) {
+    const ansi        = "(?:(?:\\u001b|\\\\(?:u001b|x1b|e))\\[[\\d;]*m)*"
+    const blockPrefix = allowList
+      ? "(?:[-*]|\\d+\\.) |(?:-# &gt; |#{1,3} |-# |&gt; )"
+      : "(?:-# &gt; |#{1,3} |-# |&gt; )"
+
+    text = text
+      .replace(
+        new RegExp(`^([ \\t]*)(${ansi})((?:\\*\\*\\*|\\*\\*|__|~~|\\|\\||\\*|_)*)(${blockPrefix})(.+)$`, "gm"),
+        (match, indent, codes, ops, prefix, body) => {
+          if (indent && !/^(?:[-*]|\d+\.) $/.test(prefix)) return match
+          if (ops && !ops.match(/\*\*\*|\*\*|__|~~|\|\||\*|_/g).every(op => body.includes(op))) return match
+          return `${indent}${prefix.replace(/^-# (&gt; )$/, "$1-# ")}${codes}${ops}${body}`
+        }
+      )
+      .replace(new RegExp(`^(${ansi})(&gt;&gt;&gt; ?\\n?)`, "gm"), "$2$1")
+
     const multiIndex = text.search(/^&gt;&gt;&gt; ?\n?[\s\S]+/m)
     if (multiIndex !== -1) {
       const before = text.slice(0, multiIndex)
       const rest   = text.slice(multiIndex).replace(/^&gt;&gt;&gt; ?\n?/, "")
-      return `${this.formatBlocks(before)}<blockquote>${this.formatBlocks(rest)}</blockquote>\n`
+      return `${this.formatBlocks(before, allowList)}<blockquote>${this.formatBlocks(rest, allowList)}</blockquote>\n`
+    }
+
+    text = text.replace(/(?:^&gt;(?: .*)?(?:\n|$))+/gm, block =>
+      `<blockquote>${this.formatBlocks(block.replace(/^&gt; ?/gm, "").trimEnd(), allowList)}</blockquote>\n`
+    )
+
+    if (allowList) {
+      text = text.replace(/(?:^[ \t]*(?:[-*]|\d+\.) .+(?:\n|$))+/gm, block => this.parseList(block))
     }
 
     return text
-      .replace(/(?:^&gt;(?: .*)?(?:\n|$))+/gm, block =>
-        `<blockquote>${this.formatBlocks(block.replace(/^&gt; ?/gm, "").trimEnd())}</blockquote>\n`
-      )
-      .replace(/(?:^[ \t]*(?:[-*]|\d+\.) .+(?:\n|$))+/gm, block => this.parseList(block))
       .replace(/^(#{1,3}) (.+)$/gm, (match, hashes, content) =>
         `<h${hashes.length}>${content}</h${hashes.length}>`
       )
@@ -237,7 +250,7 @@ class MD {
     const angleLink  = new RegExp(`&lt;(${anyScheme}[^\\s"]+?)&gt;`,                       "gi")
     const maskedWrap = new RegExp(`\\[([^\\]]+)\\]\\(&lt;(${anyScheme}[^\\s)"]+?)&gt;\\)`, "gi")
     const maskedLink = new RegExp(`\\[([^\\]]+)\\]\\((${anyScheme}[^\\s)"]+)\\)`,          "gi")
-    const bareLink   = new RegExp(`(${autoScheme}[^\\s<>"'\\])]+)`,                        "gi")
+    const bareLink   = new RegExp(`(${autoScheme}[^\\s<>"'\\])\\\\\\u001b]+)`,             "gi")
 
     let text = this.escape(input.replace(/\r\n?/g, "\n").replace(/\0/g, ""))
 
@@ -245,8 +258,8 @@ class MD {
       .replace(/\n?```(?:([\w-]+)\n)?([\s\S]*?)```/g, (match, lang, code) => {
         const clean     = code.replace(/\n$/, "")
         const isAnsi    = lang   && lang.toLowerCase() === "ansi"
-        const content   = isAnsi ? this.parseAnsi(clean)   : clean
-        const langClass = lang   ? ` class="lang-${lang}"` : ""
+        const content   = isAnsi  ? this.parseAnsi(clean)   : clean
+        const langClass = lang    ? ` class="lang-${lang}"` : ""
         return stash(`<pre><code${langClass}>${content}</code></pre>`)
       })
       .replace(/(`+)(?!`)([\s\S]*?)(?<!`)\1(?!`)/g, (match, ticks, code) => {
@@ -272,18 +285,21 @@ class MD {
         return stash(`${this.linkTag(clean)}${clean}</a>`) + tail
       })
 
-    return this.formatBlocks(text)
-      .replace(/\*\*\*(.+?)\*\*\*/g,    "<strong><em>$1</em></strong>")
-      .replace(/\*\*(.+?)\*\*/g,        "<strong>$1</strong>")
-      .replace(/__(.+?)__/g,            "<u>$1</u>")
-      .replace(/~~(.+?)~~/g,            "<s>$1</s>")
-      .replace(/\|\|(.+?)\|\|/g,        '<span class="spoiler">$1</span>')
-      .replace(/\*(\S(?:.*?\S)?)\*/g,   "<em>$1</em>")
-      .replace(/(?<!\w)_(.+?)_(?!\w)/g, "<em>$1</em>")
+    text = this.formatBlocks(text)
+      .replace(/\*\*\*(.+?)\*\*\*/g,                                                    "<strong><em>$1</em></strong>")
+      .replace(/\*\*(.+?)\*\*/g,                                                        "<strong>$1</strong>")
+      .replace(/__(.+?)__/g,                                                            "<u>$1</u>")
+      .replace(/~~(.+?)~~/g,                                                            "<s>$1</s>")
+      .replace(/\|\|([\s\S]+?)\|\|/g,                                                   '<span class="spoiler">$1</span>')
+      .replace(/\*(\S(?:.*?\S)?)\*/g,                                                   "<em>$1</em>")
+      .replace(/(?:(?<!\w)|(?<=(?:\u001b|\\(?:u001b|x1b|e))\[[\d;]*m))_(.+?)_(?!\w)/gi, "<em>$1</em>")
+      .replace(/\n/g,                                                                   "<br>")
 
-      .replace(/\n/g,                                              "<br>")
-      .replace(/\0(\d+)\0/g,                                       (match, index) => tokens[index])
-      .replace(/(<\/(?:h[1-3]|small|blockquote|pre|ul|ol)>)<br>/g, "$1")
+    return this.parseAnsi(text)
+      .replace(/\0(\d+)\0/g,                                     (match, index) => tokens[index])
+      .replace(/<br>(?=<span class="spoiler"><(?:pre|blockquote|ul|ol|h[1-3]|small)\b)/g,     "")
+      .replace(/(<span class="spoiler">)<br>(?=<(?:pre|blockquote|ul|ol|h[1-3]|small)\b)/g, "$1")
+      .replace(/(<\/(?:h[1-3]|small|blockquote|pre|ul|ol)>(?:<\/span>)?)<br>/g,             "$1")
   }
 }
 

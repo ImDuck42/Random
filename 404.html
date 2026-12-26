@@ -1,81 +1,81 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <title>404.HTML</title>
-  <style>
-    body {
-      margin: 0;
+  <head>
+    <meta charset="utf-8" />
+    <title>404.HTML</title>
+    <style>
+      body {
+        margin: 0;
 
-      &.direct {
-        display:     grid;
-        user-select: none;
-        height:      100vh;
-        place-items: center;
-        background:  #0f0f1a;
-        color:       #b8b8d0;
-        font-family: sans-serif;
+        &.direct {
+          display:     grid;
+          user-select: none;
+          height:      100vh;
+          place-items: center;
+          background:  #0f0f1a;
+          color:       #b8b8d0;
+          font-family: sans-serif;
 
-        > div {
-          font-weight: 600;
-          position:    relative;
+          > div {
+            font-weight: 600;
+            position:    relative;
 
-          div {
-            opacity:        0.6;
-            letter-spacing: 0.1em;
-            padding-bottom: 0.25rem;
-            font-size:      clamp(2rem, 5vw, 4rem);
-          }
+            div {
+              opacity:        0.6;
+              letter-spacing: 0.1em;
+              padding-bottom: 0.25rem;
+              font-size:      clamp(2rem, 5vw, 4rem);
+            }
 
-          a {
-            opacity:         0.6;
-            text-decoration: none;
-            color:           inherit;
-            position:        absolute;
-            inset:           auto 0 0 auto;
-            transition:      opacity 0.25s ease-in-out;
+            a {
+              opacity:         0.6;
+              text-decoration: none;
+              color:           inherit;
+              position:        absolute;
+              inset:           auto 0 0 auto;
+              transition:      opacity 0.25s ease-in-out;
 
-            &:hover {
-              opacity: 0.75;
+              &:hover {
+                opacity: 0.75;
+              }
             }
           }
         }
       }
-    }
-  </style>
-  <script>
-    const first = location.pathname.split("/")[1]
-    const base  = location.hostname.endsWith(".github.io") && first && !/\.html$/i.test(first) ? `/${first}` : ""
-    const rel   = location.pathname.slice(base.length).replace(/^\/+|\/+$/g, "")
-    const root  = `${base}/`
-    let label
+    </style>
+    <script>
+      const first = location.pathname.split("/")[1]
+      const base  = location.hostname.endsWith(".github.io") && first && !/\.html$/i.test(first) ? `/${first}` : ""
+      const rel   = location.pathname.slice(base.length).replace(/^\/+|\/+$/g, "")
+      const root  = `${base}/`
+      let label
 
-    if (!rel || /^(index|404)\.html$/i.test(rel)) {
-      label = (rel || base.slice(1) || "HOME").toUpperCase()
-    } else if (/^PAGES(\/|$)/.test(rel)) {
-      location.replace(root)
-    } else {
-      const target = `${root}PAGES/${rel.replace(/\.html$/i, "")}.html`
-      fetch(target, { method: "HEAD" })
-        .then(res => location.replace(res.ok ? target + location.search + location.hash : root))
-        .catch(() => location.replace(root))
+      if (!rel || /^(index|404)\.html$/i.test(rel)) {
+        label = (rel || base.slice(1) || "HOME").toUpperCase()
+      } else if (/^PAGES(\/|$)/.test(rel)) {
+        location.replace(root)
+      } else {
+        const target = `${root}PAGES/${rel.replace(/\.html$/i, "")}.html`
+        fetch(target, { method: "HEAD" })
+          .then(res => location.replace(res.ok ? target + location.search + location.hash : root))
+          .catch(() => location.replace(root))
+      }
+    </script>
+  </head>
+  <body></body>
+  <script>
+    if (label && window.self === window.top) {
+      const card    = document.createElement("div")
+      const title   = document.createElement("div")
+      const welcome = document.createElement("a")
+
+      welcome.href        = `${root}PAGES/welcome.html`
+      title.textContent   = label
+      welcome.textContent = "WELCOME!"
+
+      card.append(title, welcome)
+      document.body.className = "direct"
+      document.body.append(card)
     }
   </script>
-</head>
-<body></body>
-<script>
-  if (label && window.self === window.top) {
-    const card    = document.createElement("div")
-    const title   = document.createElement("div")
-    const welcome = document.createElement("a")
-
-    welcome.href        = `${root}PAGES/welcome.html`
-    title.textContent   = label
-    welcome.textContent = "WELCOME!"
-
-    card.append(title, welcome)
-    document.body.className = "direct"
-    document.body.append(card)
-  }
-</script>
 </html>

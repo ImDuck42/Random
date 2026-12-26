@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="./CSS/shared.css">
+  <link rel="stylesheet" href="./CSS/md.css">
+  <title>scripts.html</title>
+</head>
+<body>
+<script type="text/markdown" class="md">
+  # Hello again, Internet User /[._.]/
+  -# Created <t:1798305540:F> — Last updated <t:1798306380:R> —x— This file is **67** lines long ._.
+
+  Welcome to the `Scripts` wing of [Random](https://github.com/ImDuck42/Random) — a post dedicated to a folder that currently holds **one (1)** whole file.
+  Yes, I built a whole page for a single script and i will forget to update this number when I add more. 
+
+  ## 1. `WiFiAudio.sh` (Bash 83L)
+  Ever wanted to stream audio to a Wi-Fi speaker on Linux without fighting GUI menus or questioning your life choices for 20 minutes?
+
+  **Where to grab it:**
+  - [Preview it on GitHub](https://github.com/ImDuck42/Random/blob/main/Scripts/WiFiAudio.sh) (read it first like a responsible adult)
+  - [Raw GitHub URL](https://raw.githubusercontent.com/ImDuck42/Random/refs/heads/main/Scripts/WiFiAudio.sh) (for `curl` enthusiasts)
+  - [Direct `github.io` URL](https://imduck42.github.io/Random/Scripts/WiFiAudio.sh) (also raw, just a prettier URL)
+
+  Or run it straight from your terminal:
+  ```bash
+  bash <(curl -fsSL https://imduck42.github.io/Random/Scripts/WiFiAudio.sh)
+  ```
+  -# Uses `bash <(...)` on purpose as piping `curl ... | bash` eats stdin, breaks `read -rp`, and then everybody is sad.
+
+
+  ## What This Thhing Does
+  Instead of doing anything normal, `WiFiAudio.sh` takes the scenic route:
+  1. Yells into your local network for **4 seconds** with `avahi-browse`, hunting for **AirPlay** (`_raop._tcp`) and **PulseAudio** (`_pulse-sink._tcp`) speakers
+  2. Cleans up ugly mDNS garbage like `\032` escapes and leading `HEX@` MAC prefixes so you can actually read the names
+  3. Gives you a neat numbered menu (`[1]`, `[2]`, ... or `q` to chicken out)
+  4. Checks `pactl` to see if that IP already exists; if not, bullies **PipeWire** (`libpipewire-module-raop-discover`) or **PulseAudio** (`module-tunnel-sink`) into spawning a sink
+  5. Flips your default output to it and **yeets every currently playing sound stream** (`sink-inputs`) over to that speaker immediately
+
+
+  ## Stuff That Will Probably Break (Limitations) || May fix some in the future||
+  > ### Does this work on Windows or macOS?
+  **Nuuh.** I don't like those. **Linux only.**
+  If you run this on Windows, the only thing it will stream is error messages. ||(WSL doesn't magically give you `avahi-daemon` + PipeWire either, nice try.)||
+
+  > ### What does my PC need installed?
+  - **Audio stack:**
+    - **PipeWire** (`pw-cli` + `libpipewire-module-raop-discover`) for **AirPlay** speakers, plus `pactl` (`pipewire-pulse`).
+    - `pactl` + `module-tunnel-sink` for **PulseAudio** network sinks.
+  - **CLI tools:** `bash` 4.0+, `avahi-browse` (`avahi-utils`) with `avahi-daemon` actually running, `pactl`, `pw-cli` (AirPlay), `awk`, `timeout`, and `tr`.
+  - Basically: a normal modern Linux desktop that isn't held together with duct tape.
+
+  > ### Why can't it find my speaker?
+  - **IPv4 only:** IPv6-only devices are politely ignored.
+  - **Same LAN / subnet only:** mDNS multicast (`224.0.0.251:5353`) refuses to cross VLANs or VPNs without a reflector, and firewalls blocking TCP ports will ruin your day.
+  - **Hard-coded patience:** It waits **4 seconds** for discovery and **10 seconds** for PipeWire to wake up and register an AirPlay sink. If your Wi-Fi runs on potato power, it bails.
+
+  > ### Any other "features" (quirks)?
+  - **AirPlay latency:** Expect ~2 seconds of delay. Great for music, ~~completely unplayable~~ *mildly cursed* for rhythm games or watching people talk.
+  - **Locked speakers:** PIN/password-protected or AirPlay 2-only speakers will probably ghost you.
+  - **Temporary life choices:** Everything only lasts for your current audio session — if the speaker disconnects, your audio won't magically crawl back on its own.
+  - **Interactive only:** Needs an actual terminal prompt (`read -rp`), so don't throw it into a cronjob expecting miracles.
+</script>
+</body>
+<script src="./JS/md.js"></script>
+</html>

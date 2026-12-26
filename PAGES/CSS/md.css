@@ -18,6 +18,16 @@
     }
   }
 
+  li:has(> small:only-child) {
+    opacity:   0.65;
+    font-size: 0.8em;
+
+    > small {
+      opacity:   1;
+      font-size: 1em;
+    }
+  }
+
   code {
     border-radius: 3px;
     font-family:   monospace;
@@ -50,6 +60,25 @@
     padding:       0 3px;
     cursor:        pointer;
     background:    color-mix(in srgb, currentColor 12%, transparent);
+
+    &:has(pre, blockquote, ul, ol, h1, h2, h3, small) {
+      border-radius: 6px;
+      display:       flow-root;
+      margin:        0.35rem 0;
+      padding:       0.35rem 0.5rem;
+
+      pre {
+        margin: 0;
+      }
+    }
+
+    &:has(> pre:only-child) {
+      padding: 0;
+
+      &.revealed {
+        background: none;
+      }
+    }
 
     &:not(.revealed) {
       user-select: none;
