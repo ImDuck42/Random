@@ -1,19 +1,21 @@
-* { scrollbar-width: none; }
+* {
+  scrollbar-width: none;
 
-body {
-  font-size:        1.5rem;
-  color:            #b8b8d0;
-  background-color: #0f0f1a;
+  body {
+    font-size:        1.5rem;
+    color:            #b8b8d0;
+    background-color: #0f0f1a;
 
-  [href] {
-    color: #8a9eff;
+    [href] {
+      color: #8a9eff;
 
-    &:hover {
-      color: #b3c0ff;
+      &:hover {
+        color: #b3c0ff;
+      }
     }
-  }
 
-  @media (max-width: 765px) {
-    font-size: 0.95rem;
+    @media (max-width: 765px) {
+      font-size: 0.95rem;
+    }
   }
 }

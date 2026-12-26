@@ -1,5 +1,6 @@
 class MD {
   static initialized = false
+  static ansiRegex   = /(?:\u001b|\\(?:u001b|x1b|e))\[[\d;]*m/i
 
   static ansiColors = {
     30: "#4f545c",
@@ -72,8 +73,8 @@ class MD {
   }
 
   static dedent(text) {
-    const lines  = text.replace(/^ *\n|\s+$/g, "").split("\n")
-    const filled = lines.filter(Boolean)
+    const lines  = text.replace(/^[ \t]*\r?\n|\s+$/g, "").split("\n")
+    const filled = lines.filter(line => line.trim())
     const indent = filled.length
       ? Math.min(...filled.map(line => line.match(/^ */)[0].length))
       : 0
@@ -100,28 +101,23 @@ class MD {
     let style   = ""
     let output  = ""
 
-    for (const part of code.split(/(<[^>]+>|(?:\u001b|\\(?:u001b|x1b|e))\[[\d;]*m)/i)) {
+    for (const part of code.split(new RegExp(`(<[^>]+>|\\0\\d+\\0|${this.ansiRegex.source})`, "i"))) {
       if (!part) continue
 
-      if (part[0] === "<") {
+      if (part[0] === "<" || part[0] === "\0") {
         if (open) { output += "</span>"; open = false }
         output += part
-      } else if (/^(?:\u001b|\\)/i.test(part)) {
+      } else if (this.ansiRegex.test(part)) {
         if (open) { output += "</span>"; open = false }
 
         for (const value of (part.match(/\[([\d;]*)/)[1] || "0").split(";").map(Number)) {
-          if (value === 0) {
-            state.bold  = state.underline = false
-            state.color = state.background = ""
-          } else if (value === 1) {
-            state.bold = true
-          } else if (value === 4) {
-            state.underline = true
-          } else if (value >= 30 && value <= 37) {
-            state.color = this.ansiColors[value]
-          } else if (value >= 40 && value <= 47) {
-            state.background = this.ansiColors[value]
-          }
+          if      (value === 0)               { state.bold = state.underline = false; state.color = state.background = "" }
+          else if (value === 1 || value === 22) state.bold       = value === 1
+          else if (value === 4 || value === 24) state.underline  = value === 4
+          else if (value === 39)                state.color      = ""
+          else if (value === 49)                state.background = ""
+          else if (value >= 30 && value <= 37)  state.color      = this.ansiColors[value]
+          else if (value >= 40 && value <= 47)  state.background = this.ansiColors[value]
         }
 
         const styles = []
@@ -148,12 +144,10 @@ class MD {
     let text   = ""
 
     if (style === "R") {
-      const relative = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" })
-      const diff     = unix - Math.floor(Date.now() / 1000)
-      const match    = this.relativeUnits.find(([unit, seconds]) => Math.abs(diff) >= seconds)
-      const unit     = match ? match[0] : "second"
-      const seconds  = match ? match[1] : 1
-      text           = relative.format(Math.round(diff / seconds), unit)
+      const relative        = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" })
+      const diff            = unix - Math.floor(Date.now() / 1000)
+      const [unit, seconds] = this.relativeUnits.find(([, s]) => Math.abs(diff) >= s) || ["second", 1]
+      text                  = relative.format(Math.round(diff / seconds), unit)
     } else {
       const options = this.timestampStyles[style] || this.timestampStyles.f
       text          = new Intl.DateTimeFormat(undefined, options).format(date)
@@ -190,6 +184,7 @@ class MD {
         } else {
           html += `</li><li>${item}`
         }
+        current.indent = indent
       }
     }
 
@@ -202,21 +197,21 @@ class MD {
   }
 
   static formatBlocks(text, allowList = true) {
-    const ansi        = "(?:(?:\\u001b|\\\\(?:u001b|x1b|e))\\[[\\d;]*m)*"
-    const blockPrefix = allowList
-      ? "(?:[-*]|\\d+\\.) |(?:-# &gt; |#{1,3} |-# |&gt; )"
-      : "(?:-# &gt; |#{1,3} |-# |&gt; )"
+    const ansi   = this.ansiRegex.source
+    const list   = "(?:[-*]|\\d+\\.) "
+    const prefix = `${allowList ? `${list}|-# ${list}|` : ""}-# &gt; |#{1,3} |-# |&gt; `
 
     text = text
       .replace(
-        new RegExp(`^([ \\t]*)(${ansi})((?:\\*\\*\\*|\\*\\*|__|~~|\\|\\||\\*|_)*)(${blockPrefix})(.+)$`, "gm"),
-        (match, indent, codes, ops, prefix, body) => {
-          if (indent && !/^(?:[-*]|\d+\.) $/.test(prefix)) return match
-          if (ops && !ops.match(/\*\*\*|\*\*|__|~~|\|\||\*|_/g).every(op => body.includes(op))) return match
-          return `${indent}${prefix.replace(/^-# (&gt; )$/, "$1-# ")}${codes}${ops}${body}`
+        new RegExp(`^([ \\t]*)((?:${ansi}|\\*{1,3}(?!\\*)|_{1,3}(?!_)|~~|\\|\\|)*)(${prefix})(.+)$`, "gm"),
+        (match, indent, wrap, marker, body) => {
+          if (indent && !/^(?:[-*]|\d+\.) $/.test(marker)) return match
+          const ops = wrap.replace(new RegExp(ansi, "gi"), "").match(/\*{1,3}|_{1,3}|~~|\|\|/g)
+          if (ops && !ops.every(op => body.indexOf(op, 1) !== -1)) return match
+          return `${indent}${marker.replace(/^-# (&gt; |(?:[-*]|\d+\.) )$/, "$1-# ")}${wrap}${body}`
         }
       )
-      .replace(new RegExp(`^(${ansi})(&gt;&gt;&gt; ?\\n?)`, "gm"), "$2$1")
+      .replace(new RegExp(`^((?:${ansi})+)(&gt;&gt;&gt; ?\\n?)`, "gm"), "$2$1")
 
     const multiIndex = text.search(/^&gt;&gt;&gt; ?\n?[\s\S]+/m)
     if (multiIndex !== -1) {
@@ -243,14 +238,15 @@ class MD {
   static parse(input) {
     const tokens     = []
     const stash      = html => `\0${tokens.push(html) - 1}\0`
+    const block      = "h[1-3]|small|blockquote|pre|ul|ol"
     const anyScheme  = "(?!(?:javascript|data|vbscript):)[a-z][a-z\\d+.-]*:"
     const autoScheme = "(?<![a-z\\d+.-])(?!(?:javascript|data|vbscript):)(?:[a-z][a-z\\d+.-]*:\\/\\/|mailto:|tel:|sms:)"
 
-    const inlineLink = new RegExp(`^${autoScheme}[^\\s<>"']+$`,                            "i")
-    const angleLink  = new RegExp(`&lt;(${anyScheme}[^\\s"]+?)&gt;`,                       "gi")
-    const maskedWrap = new RegExp(`\\[([^\\]]+)\\]\\(&lt;(${anyScheme}[^\\s)"]+?)&gt;\\)`, "gi")
-    const maskedLink = new RegExp(`\\[([^\\]]+)\\]\\((${anyScheme}[^\\s)"]+)\\)`,          "gi")
-    const bareLink   = new RegExp(`(${autoScheme}[^\\s<>"'\\])\\\\\\u001b]+)`,             "gi")
+    const inlineLink = new RegExp(`^${autoScheme}[^\\s<>"'\\0]+$`,                                          "i")
+    const angleLink  = new RegExp(`&lt;(${anyScheme}[^\\s"\\0]+?)&gt;`,                                     "gi")
+    const maskedWrap = new RegExp(`\\[([^\\]]+)\\]\\(&lt;(${anyScheme}[^\\s)"\\0]+?)&gt;\\)`,               "gi")
+    const maskedLink = new RegExp(`\\[([^\\]]+)\\]\\((${anyScheme}(?:[^\\s)"\\0]|\\([^\\s)"\\0]*\\))+)\\)`, "gi")
+    const bareLink   = new RegExp(`${autoScheme}[^\\s<>"'\\])\\\\\\u001b\\0]+`,                             "gi")
 
     let text = this.escape(input.replace(/\r\n?/g, "\n").replace(/\0/g, ""))
 
@@ -276,30 +272,31 @@ class MD {
         const rendered = this.formatTimestamp(Number(unix), style || "f")
         return rendered ? stash(rendered) : match
       })
-      .replace(maskedWrap, (match, label, url) => `${stash(this.linkTag(url))}${label}</a>`)
-      .replace(maskedLink, (match, label, url) => `${stash(this.linkTag(url))}${label}</a>`)
-      .replace(angleLink,  (match,        url) => stash(`${this.linkTag(url)}${url}</a>`))
-      .replace(bareLink,                  url  => {
-        const clean = url.replace(/[.,!?;:]+$/, "")
-        const tail  = url.slice(clean.length)
-        return stash(`${this.linkTag(clean)}${clean}</a>`) + tail
+      .replace(maskedWrap, (match, label, url)   => `${stash(this.linkTag(url))}${label}</a>`)
+      .replace(maskedLink, (match, label, url)   => `${stash(this.linkTag(url))}${label}</a>`)
+      .replace(angleLink,  (match,        url)   => stash(`${this.linkTag(url)}${url}</a>`))
+      .replace(bareLink,   (url, offset, source) => {
+        const linePrefix = source.slice(source.lastIndexOf("\n", offset) + 1, offset)
+        const clean      = url.replace(linePrefix.includes("_") ? /[.,!?;:*~|_]+$/ : /[.,!?;:*~|]+$/, "")
+        return stash(`${this.linkTag(clean)}${clean}</a>`) + url.slice(clean.length)
       })
 
     text = this.formatBlocks(text)
-      .replace(/\*\*\*(.+?)\*\*\*/g,                                                    "<strong><em>$1</em></strong>")
-      .replace(/\*\*(.+?)\*\*/g,                                                        "<strong>$1</strong>")
-      .replace(/__(.+?)__/g,                                                            "<u>$1</u>")
-      .replace(/~~(.+?)~~/g,                                                            "<s>$1</s>")
-      .replace(/\|\|([\s\S]+?)\|\|/g,                                                   '<span class="spoiler">$1</span>')
-      .replace(/\*(\S(?:.*?\S)?)\*/g,                                                   "<em>$1</em>")
-      .replace(/(?:(?<!\w)|(?<=(?:\u001b|\\(?:u001b|x1b|e))\[[\d;]*m))_(.+?)_(?!\w)/gi, "<em>$1</em>")
-      .replace(/\n/g,                                                                   "<br>")
+      .replace(/\*\*\*(.+?)\*\*\*/g,                                                         "<strong><em>$1</em></strong>")
+      .replace(/\*\*(.+?)\*\*/g,                                                             "<strong>$1</strong>")
+      .replace(/___(.+?)___/g,                                                               "<u><em>$1</em></u>")
+      .replace(/__(.+?)__/g,                                                                 "<u>$1</u>")
+      .replace(/~~(.+?)~~/g,                                                                 "<s>$1</s>")
+      .replace(/\|\|([\s\S]+?)\|\|/g,                                                        '<span class="spoiler">$1</span>')
+      .replace(/\*(\S(?:.*?\S)?)\*/g,                                                        "<em>$1</em>")
+      .replace(new RegExp(`(?:(?<!\\w)|(?<=${this.ansiRegex.source}))_(.+?)_(?!\\w)`, "gi"), "<em>$1</em>")
+      .replace(/\n/g,                                                                        "<br>")
+      .replace(/\0(\d+)\0/g, (match, index) => /^<(?:pre|code)|^\\$/.test(tokens[index]) ? match : tokens[index])
 
     return this.parseAnsi(text)
-      .replace(/\0(\d+)\0/g,                                     (match, index) => tokens[index])
-      .replace(/<br>(?=<span class="spoiler"><(?:pre|blockquote|ul|ol|h[1-3]|small)\b)/g,     "")
-      .replace(/(<span class="spoiler">)<br>(?=<(?:pre|blockquote|ul|ol|h[1-3]|small)\b)/g, "$1")
-      .replace(/(<\/(?:h[1-3]|small|blockquote|pre|ul|ol)>(?:<\/span>)?)<br>/g,             "$1")
+      .replace(/\0(\d+)\0/g,                                                                            (match, index) => tokens[index])
+      .replace(new RegExp(`(<span class="spoiler">)<br>(?=<(?:${block})\\b)|<br>(?=<span class="spoiler"><(?:${block})\\b)`, "g"), "$1")
+      .replace(new RegExp(`(<\\/(?:${block})>(?:<\\/span>)?)<br>`, "g"),                                                           "$1")
   }
 }
 
