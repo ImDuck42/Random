@@ -61,8 +61,8 @@ class MD {
       if (element.tagName === "SCRIPT") {
         const container      = document.createElement("div")
         container.className  = element.className
-        container.dataset.md = ""
         container.innerHTML  = parsed
+        container.dataset.md = ""
         element.replaceWith(container)
         return
       }
@@ -190,7 +190,7 @@ class MD {
 
     while (levels.length) {
       const closed = levels.pop()
-      html += `</li></${closed.tag}>`
+      html        += `</li></${closed.tag}>`
     }
 
     return `${html}\n`

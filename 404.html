@@ -45,35 +45,34 @@
     </style>
     <script>
       const first = location.pathname.split("/")[1]
-      const base  = location.hostname.endsWith(".github.io") && first && !/\.html$/i.test(first) ? `/${first}` : ""
+      const base  = location.hostname.endsWith(".github.io") && first && !/\.html$/i.test(first) ? `/${first}/` : "/"
       const rel   = location.pathname.slice(base.length).replace(/^\/+|\/+$/g, "")
-      const root  = `${base}/`
       let label
 
       if (!rel || /^(index|404)\.html$/i.test(rel)) {
-        label = (rel || base.slice(1) || "HOME").toUpperCase()
+        label = (rel || base.slice(1, -1) || "HOME").toUpperCase()
       } else if (/^PAGES(\/|$)/.test(rel)) {
-        location.replace(root)
+        location.replace(base)
       } else {
-        const target = `${root}PAGES/${rel.replace(/\.html$/i, "")}.html`
+        const target = `${base}PAGES/${rel.replace(/\.html$/i, "")}.html`
         fetch(target, { method: "HEAD" })
-          .then(res => location.replace(res.ok ? target + location.search + location.hash : root))
-          .catch(() => location.replace(root))
+          .then(res => location.replace(res.ok ? target + location.search + location.hash : base))
+          .catch(() => location.replace(base))
       }
     </script>
   </head>
   <body></body>
   <script>
     if (label && window.self === window.top) {
-      const card    = document.createElement("div")
-      const title   = document.createElement("div")
-      const welcome = document.createElement("a")
+      const card  = document.createElement("div")
+      const title = document.createElement("div")
+      const index = document.createElement("a")
 
-      welcome.href        = `${root}PAGES/welcome.html`
-      title.textContent   = label
-      welcome.textContent = "WELCOME!"
+      index.href        = base
+      title.textContent = label
+      index.textContent = "GO TO INDEX!"
 
-      card.append(title, welcome)
+      card.append(title, index)
       document.body.className = "direct"
       document.body.append(card)
     }

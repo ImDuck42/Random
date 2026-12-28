@@ -1,3 +1,27 @@
+/* SHARED BY EVERY FILE */
+* {
+  scrollbar-width: none;
+
+  body {
+    font-size:        1.5rem;
+    color:            #b8b8d0;
+    background-color: #0f0f1a;
+
+    [href] {
+      color: #8a9eff;
+
+      &:hover {
+        color: #b3c0ff;
+      }
+    }
+
+    @media (max-width: 765px) {
+      font-size: 0.95rem;
+    }
+  }
+}
+
+/* EVERY FILE USES MD ANYWAYS */
 .md {
   h1, h2, h3 {
     margin: 0.5rem 0 0.25rem;
@@ -47,11 +71,12 @@
   }
 
   pre {
-    border-radius: 6px;
-    overflow-x:    auto;
-    margin:        0.35rem 0;
-    padding:       0.6rem 0.8rem;
-    background:    color-mix(in srgb, currentColor 10%, transparent);
+    border-radius:  6px;
+    overflow-x:     auto;
+    text-wrap-mode: wrap;
+    margin:         0.35rem 0;
+    padding:        0.6rem 0.8rem;
+    background:     color-mix(in srgb, currentColor 10%, transparent);
 
     code {
       padding:    0;

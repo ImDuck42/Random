@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="./MARKDOWN/markdown.css">
+    <link rel="stylesheet" href="./CSS/webhook.css">
+    <title>webhook.html</title>
+  </head>
+  <body>
+    <script type="text/markdown" class="md">
+      # Hosting a Website On __Discord__
+      -# Created <t:1798429200:F> — Last updated <t:1798439580:R>
+
+      Because paying for a server or using GitHub Pages like a normal person is *boring*.
+      - -> Here's how to stuff a whole single-file `{file.name}.html` website inside a **Discord webhook attachment** and load it from a tiny `data:` URL.
+
+      ## Wait... How Does This Even Work?
+      1. You upload your `dist.html` as an attachment on a webhook message
+      2. Direct Discord CDN links expire over time, so bookmarking the file link dies later :(
+      3. Instead, a tiny `data:text/html` URL fetches the **message** from the webhook API, grabs the fresh `attachments[0].url`, reads the HTML, and slams it into `document.write(...)`
+      4. When you update the site, you `PATCH` that exact same message with `attachments: []` and the new file `data:` URL **never changes**
+
+
+      ## Step-by-Step Setup
+      1. **Create a webhook**
+        - Open a throwaway channel -> **Edit Channel** -> **Integrations** -> **Webhooks**
+        - Click **New Webhook** -> **Copy Webhook URL**
+      2. **Optional: grab a Thread ID**
+        - Enable **User Settings -> Advanced -> Developer Mode**
+        - Right-click your thread or forum post -> **Copy Channel ID**
+      3. **Upload your `.html` file below**
+        - Pick your single-file HTML and hit **Upload New**
+        - This sends `POST ...?wait=true` (plus `&thread_id=...` if set) so Discord returns the created **Message ID** and fills everything in automatically
+      4. **Open your "site"**
+        - Copy the generated **Open Website** `data:` URL and paste it into a new browser tab's address bar *(seems to **NOT** work on mobile)*
+      5. **Update it later**
+        - Pick a new file and hit **Update Existing**, or run the generated `curl` command from your terminal
+
+
+      ## This And That:
+      > ### Is sharing the `data:` URL safe?
+      **No.** Anyone with that `data:` URL can read your webhook token straight out of it and edit, delete, or spam that webhook.
+      Use a throwaway channel/webhook, never one tied to anything you actually care about.
+
+      >>> **Official Disclaimer**
+      If a browser ever blocks fetching the attachment directly from a `data:` origin due to CORS, that's Discord's CDN headers doing their job,
+      the generated `curl` command still updates the message just fine. Or you could install a browser extension like: "Allow CORS".
+      
+      Also... __Don't blame me if your throwaway webhook gets nuked.__
+    </script>
+
+    <section class="tool">
+      <label>
+        <span>Webhook URL (or full webhook message URL)</span>
+        <input id="webhook-url" type="url" placeholder="https://discord.com/api/webhooks/ID/TOKEN" autocomplete="off">
+      </label>
+
+      <div class="row">
+        <label>
+          <span>Message ID (auto-filled on upload, required to update)</span>
+          <input id="message-id" type="text" placeholder="1234567891011121314" autocomplete="off">
+        </label>
+        <label>
+          <span>Thread ID (optional)</span>
+          <input id="thread-id" type="text" placeholder="1516171819202122232" autocomplete="off">
+        </label>
+      </div>
+
+      <label>
+        <span>HTML File</span>
+        <input id="html-file" type="file" accept=".html,text/html">
+      </label>
+
+      <div class="actions">
+        <button id="upload-button" type="button">Upload New</button>
+        <button id="update-button" type="button">Update Existing</button>
+        <button id="build-button"  type="button">Build URL</button>
+      </div>
+
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+
+      <label>
+        <div class="output-head">
+          <span>Open Website (data URL)</span>
+          <button id="copy-data" type="button">Copy</button>
+        </div>
+        <textarea id="data-url" readonly placeholder="Upload a file or fill in Webhook URL + Message ID and click Build URL"></textarea>
+      </label>
+
+      <label>
+        <div class="output-head">
+          <span>Update Command (curl)</span>
+          <button id="copy-curl" type="button">Copy</button>
+        </div>
+        <textarea id="curl-command" readonly placeholder="curl -X PATCH ..."></textarea>
+      </label>
+    </section>
+  </body>
+  <script src="./MARKDOWN/markdown.js"></script>
+  <script src="./JS/webhook.js"></script>
+</html>
