@@ -11,36 +11,32 @@ function hideTooltip() {
 }
 
 async function buildIndex() {
-  let entries = JSON.parse(localStorage.getItem(cacheKey))
+  let cached = JSON.parse(localStorage.getItem(cacheKey))
 
-  if (!entries || Date.now() - entries.time >= 90000) {
+  if (!cached || Date.now() - cached.time >= 90000) {
     const items = await (await fetch("https://api.github.com/repos/ImDuck42/Random/contents/PAGES", { cache: "no-store" })).json()
     const files = items
       .filter(item          => item.type === "file" && /\.html$/i.test(item.name))
-      .sort((first, second) => first.name.localeCompare(second.name))
+      .map(item             => item.name)
+      .sort((first, second) => first.localeCompare(second))
 
-    entries = {
-      time:  Date.now(),
-      items: await Promise.all(files.map(async ({ name, download_url }) => {
-        const response = await fetch(download_url)
-        if (!response.ok) return { name, preview: "" }
-        const doc     = new DOMParser().parseFromString(await response.text(), "text/html")
-        const source  = doc.querySelector(".md")
-        const preview = source ? MD.parse(MD.dedent(source.textContent).split("\n").slice(0, 5).join("\n")) : ""
-        return { name, preview }
-      }))
-    }
-
-    localStorage.setItem(cacheKey, JSON.stringify(entries))
+    cached = { time: Date.now(), files }
+    localStorage.setItem(cacheKey, JSON.stringify(cached))
   }
 
-  list.replaceChildren(...entries.items.map(({ name, preview }) => {
+  const nodes = await Promise.all(cached.files.map(async name => {
+    const url            = `https://imduck42.github.io/Random/PAGES/${encodeURIComponent(name)}`
+    const response       = await fetch(url)
+    const doc            = response.ok ? new DOMParser().parseFromString(await response.text(), "text/html") : null
+    const source         = doc && doc.querySelector(".md")
     const link           = document.createElement("a")
-    link.href            = `https://imduck42.github.io/Random/PAGES/${encodeURIComponent(name)}`
-    link.dataset.preview = preview
+    link.href            = url
+    link.dataset.preview = source ? MD.parse(MD.dedent(source.textContent).split("\n").slice(0, 5).join("\n")) : ""
     link.textContent     = name
     return link
   }))
+
+  list.replaceChildren(...nodes)
 }
 
 list.addEventListener("pointermove", event => {
