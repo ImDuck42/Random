@@ -9,7 +9,8 @@ Explanations for <del>all</del> some of the stuff in this repo is somewhere on t
 
 <h2>Architecture Diagram</h2>
 
-<pre align="left"><code>you click a weird link
+<pre align="left"><code>
+you click a weird link
         │
         ▼
           does it exist?
