@@ -11,10 +11,10 @@ Explanations for <del>all</del> some of the stuff in this repo is somewhere on t
 
 <pre align="left"><code>
 you click a weird link
-      │
-      ▼
-          does it exist?
-           ├── yes ──► congrats, you found a page
+        │
+        ▼
+  does it exist?
+   ├── yes ──► congrats, you found a page
    └── no  ──► back to index.html</code></pre>
 
 </div>
