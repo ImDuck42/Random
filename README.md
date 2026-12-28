@@ -13,7 +13,7 @@ Explanations for <del>all</del> some of the stuff in this repo is somewhere on t
         │
         ▼
   does it exist?
-   ├── yes ──► congrats, you found a page
+       ├── yes ──► congrats, you found a page
 └── no  ──► back to index.html</code></pre>
 
 </div>
