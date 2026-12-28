@@ -14,8 +14,8 @@ you click a weird link
   │
   ▼
   does it exist?
-   ├── yes ──► congrats, you found a page
-   └── no  ──► back to index.html</code></pre>
+           ├── yes ──► congrats, you found a page
+           └── no  ──► back to index.html</code></pre>
 
 </div>
 
