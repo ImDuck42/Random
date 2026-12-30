@@ -38,11 +38,33 @@
   }
 
   ul, ol {
-    padding-left: 1.25rem;
-    margin:       0.25rem 0;
+    margin: 0.25rem 0;
 
     ul, ol {
       margin: 0.1rem 0;
+    }
+  }
+
+  ul {
+    padding-left:        1.25em;
+    list-style-position: outside;
+  }
+
+  ol {
+    display:      table;
+    padding-left: 0.25em;
+
+    > li {
+      display:           table-row;
+      counter-increment: list-item;
+
+      &::before {
+        text-align:    right;
+        white-space:   nowrap;
+        padding-right: 0.35em;
+        display:       table-cell;
+        content:       counter(list-item) ".";
+      }
     }
   }
 
@@ -79,6 +101,11 @@
     background:     color-mix(in srgb, currentColor 10%, transparent);
 
     code {
+      padding:    0;
+      background: none;
+    }
+
+    &:has(> code.lang-ansi) {
       padding:    0;
       background: none;
     }
